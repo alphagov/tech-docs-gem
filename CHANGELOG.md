@@ -1,5 +1,9 @@
 ## Unreleased changes
 
+## 6.6.1
+
+- Add optional config setting to add `govuk pagination` component to page template issue ([issue 550](https://github.com/alphagov/tech-docs-gem/issues/550))
+
 ## 6.6.0.3
 
 - Fix `govuk_frontend_all` import missing from final compiled JavaScript 
