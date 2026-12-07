@@ -1,4 +1,4 @@
-# Tech Docs Template - gem
+# Tech docs gem
 
 This repo contains the Ruby gem that distributes the [Tech Docs Template][tdt-template]. The Tech Docs Template is
 a [middleman template][mmt] that
