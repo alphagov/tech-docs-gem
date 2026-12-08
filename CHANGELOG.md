@@ -2,8 +2,8 @@
 
 ## 6.6.1
 
-- Add optional config setting to add `govuk pagination` component to page template issue ([issue 550](https://github.com/alphagov/tech-docs-gem/issues/550))
-
+- Add optional config setting to add `show_govuk_pagination` component to page template issue ([issue 550](https://github.com/alphagov/tech-docs-gem/issues/550)).  See [the documentation](https://alphagov.github.io/tech-docs-gem/configure_project/global_configuration#show-govuk-pagination) for correct usage.
+  
 ## 6.6.0.3
 
 - Fix `govuk_frontend_all` import missing from final compiled JavaScript 
