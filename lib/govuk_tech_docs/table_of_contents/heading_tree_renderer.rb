@@ -5,8 +5,9 @@ module GovukTechDocs
       DEFAULT_INDENTATION = "".freeze
       INDENTATION_INCREMENT = "  ".freeze
 
-      def initialize(heading_tree, max_level: nil)
+      def initialize(heading_tree, max_level: nil, link_url: "")
         @heading_tree = heading_tree
+        @link_url = link_url
         @max_level = max_level || DEFAULT_MAX_LEVEL
       end
 
@@ -20,7 +21,7 @@ module GovukTechDocs
         output = ""
 
         if tree.heading
-          output += indentation + %(<a href="#{tree.heading.href}"><span>#{tree.heading.title}</span></a>\n)
+          output += indentation + %(<a href="#{tree.heading.href(@link_url)}"><span>#{tree.heading.title}</span></a>\n)
         end
 
         if tree.children.any? && level < @max_level

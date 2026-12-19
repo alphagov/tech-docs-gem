@@ -26,6 +26,10 @@ describe GovukTechDocs::TableOfContents::PageOutline do
     expect(links(outline.html(link_url: "/b/")).map(&:first)).to eq(["/b/", "/b/#apple-recipes", "/b/"])
   end
 
+  it "does not need an H1 until it is listed" do
+    expect { described_class.from_html("<h2>No title</h2><h3>Deeper</h3>") }.to_not raise_error
+  end
+
   it "stops at the maximum depth" do
     expect(links(outline.html(max_depth: 1)).map(&:last)).to eq(%w[Apples Pears])
   end

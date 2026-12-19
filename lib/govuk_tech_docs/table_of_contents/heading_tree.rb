@@ -17,6 +17,13 @@ module GovukTechDocs
         end
       end
 
+      # Freezes the whole tree, so that it can be shared safely
+      def freeze
+        children.each(&:freeze)
+        children.freeze
+        super
+      end
+
       def ==(other)
         heading == other.heading &&
           children.length == other.children.length &&
