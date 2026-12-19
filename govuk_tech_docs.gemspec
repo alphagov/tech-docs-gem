@@ -116,7 +116,7 @@ Gem::Specification.new do |spec|
   spec.add_dependency "nokogiri"
   spec.add_dependency "openapi3_parser"
   spec.add_dependency "redcarpet"
-  spec.add_dependency "sassc-embedded", "< 2"
+  spec.add_dependency "sassc-embedded"
   spec.add_dependency "terser", "~> 1.2.3"
 
   spec.add_development_dependency "benchmark"

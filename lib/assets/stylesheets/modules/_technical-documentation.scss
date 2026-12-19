@@ -1,3 +1,5 @@
+@use "sass:math";
+
 .technical-documentation {
   @include govuk-font($size: 19, $line-height: 1.4);
   // Required for IE11 to render <main> correctly
@@ -92,7 +94,7 @@
   }
 
   ol + p, ul + p, .table-container + p {
-    margin-top: ceil(govuk-spacing(6) * (16 / 19));
+    margin-top: ceil(math.div(govuk-spacing(6) * 16, 19));
 
     @include govuk-media-query(tablet) {
       margin-top: govuk-spacing(6);
