@@ -13,17 +13,6 @@ module GovukTechDocs
     # pages can change between requests, so the navigation is computed afresh
     # each time, exactly as it would be without a cache.
     class NavigationCache
-      # What the navigation needs to know about one resource.
-      #
-      # hidden/redirect: the resource is left out of the navigation.
-      # children:        its children, already sorted for display.
-      # outline:         the headings of its page, as a `PageOutline`.
-      Entry = Struct.new(:hidden, :redirect, :children, :outline, :snippets) do
-        def omitted?
-          hidden || redirect
-        end
-      end
-
       # Only the keys are weak. A cache is referenced by nothing else, so a map
       # with weak values would lose it at the next garbage collection.
       @caches = ObjectSpace::WeakKeyMap.new
@@ -41,9 +30,8 @@ module GovukTechDocs
 
       def initialize(enabled: true)
         @enabled = enabled
-        @mutex = Mutex.new
-        @entries = {}.compare_by_identity
-        @top_level = {}
+        @entries = Memo.new({}.compare_by_identity)
+        @top_level = Memo.new
       end
 
       def enabled?
@@ -55,37 +43,17 @@ module GovukTechDocs
       def top_level(resources, http_prefix, &block)
         return yield unless enabled?
 
-        fetch(@top_level, [resources.map(&:object_id), http_prefix], &block)
+        @top_level.fetch([resources.map(&:object_id), http_prefix], &block)
       end
 
+      # The resource's `NavigationEntry`, or nil if it has none
       def entry(resource, &block)
         return yield unless enabled?
 
-        fetch(@entries, resource, &block)
-      end
-
-      # The rendered navigation item for a resource's headings. This depends on
-      # the link to the resource, which varies by page when links are relative.
-      def snippet(entry, key, &block)
-        return yield unless enabled?
-
-        fetch(entry.snippets, key, &block)
+        @entries.fetch(resource, &block)
       end
 
       DISABLED = new(enabled: false)
-
-    private
-
-      # Computes the value outside the lock, so concurrent build threads never
-      # wait on each other's renders. Racing threads may both compute a value;
-      # the first stored wins, which is harmless as the work is idempotent.
-      def fetch(store, key)
-        found = @mutex.synchronize { store[key] }
-        return found if found
-
-        value = yield
-        @mutex.synchronize { store[key] ||= value }
-      end
     end
   end
 end

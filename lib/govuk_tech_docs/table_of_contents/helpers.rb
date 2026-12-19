@@ -6,6 +6,7 @@ require "govuk_tech_docs/table_of_contents/heading_tree"
 require "govuk_tech_docs/table_of_contents/heading"
 require "govuk_tech_docs/table_of_contents/page_outline"
 require "govuk_tech_docs/table_of_contents/page_content_renderer"
+require "govuk_tech_docs/table_of_contents/navigation_entry"
 require "govuk_tech_docs/table_of_contents/navigation_cache"
 
 module GovukTechDocs
@@ -108,39 +109,28 @@ module GovukTechDocs
 
         output = "<ul>\n"
         resources.each do |resource|
-          is_current_page = current_page.url == resource.url && current_page_html
-
           # The active page uses the HTML it has already generated, rather than
           # being rendered again, and so isn't cached.
           entry =
-            if is_current_page
+            if current_page.url == resource.url && current_page_html
               build_navigation_entry(resource, current_page_html)
             else
               cache.entry(resource) { build_navigation_entry(resource) }
             end
 
-          # Skip from page tree if hide_in_navigation:true frontmatter, and
-          # avoid redirect pages
-          next if entry.omitted?
+          # Hidden and redirect pages have no entry
+          next unless entry
 
           link_value = get_path_to_resource(config, resource, current_page)
 
           # If this page has children, just print the title and recursively
           # render the children. If not, print the heading structure.
-          if entry.children.any? && resource.url != home_url && include_child_resources
-            output += %(<li><a href="#{link_value}"><span>#{resource.data.title}</span></a>\n)
+          if entry.children? && resource.url != home_url && include_child_resources
+            output += %(<li><a href="#{link_value}"><span>#{entry.title}</span></a>\n)
             output += render_sorted_page_tree(entry.children, current_page, config, current_page_html, cache:)
             output += "</li>\n"
           else
-            max_level = config[:tech_docs][:max_toc_heading_level]
-            build_snippet = -> { entry.outline.html(link_url: link_value, max_depth: max_level) }
-
-            output +=
-              if is_current_page
-                build_snippet.call
-              else
-                cache.snippet(entry, [link_value, max_level], &build_snippet)
-              end
+            output += entry.outline_html(link_url: link_value, max_depth: config[:tech_docs][:max_toc_heading_level])
           end
         end
         output += "</ul>\n"
@@ -149,21 +139,20 @@ module GovukTechDocs
       end
 
       # Everything the navigation needs to know about a resource that doesn't
-      # depend on the page the navigation is being built for.
+      # depend on the page the navigation is being built for. Returns nil for
+      # pages which are left out of the navigation.
       def build_navigation_entry(resource, html = nil)
-        return NavigationCache::Entry.new(true, false, [], nil, {}) if resource.data.hide_in_navigation
+        return if resource.data.hide_in_navigation
 
         html ||= PageContentRenderer.new.call(resource)
 
         # Avoid redirect pages
-        return NavigationCache::Entry.new(false, true, [], nil, {}) if html.include?("http-equiv=refresh")
+        return if html.include?("http-equiv=refresh")
 
-        NavigationCache::Entry.new(
-          false,
-          false,
-          sort_resources_stably(resource.children),
-          PageOutline.from_html(html),
-          {},
+        NavigationEntry.new(
+          resource,
+          outline: PageOutline.from_html(html),
+          children: sort_resources_stably(resource.children),
         )
       end
     end
