@@ -117,7 +117,6 @@ Gem::Specification.new do |spec|
   spec.add_dependency "openapi3_parser"
   spec.add_dependency "redcarpet"
   spec.add_dependency "sassc-embedded", "< 2"
-  spec.add_dependency "schmooze", "~> 0.2.0"
   spec.add_dependency "terser", "~> 1.2.3"
 
   spec.add_development_dependency "benchmark"
