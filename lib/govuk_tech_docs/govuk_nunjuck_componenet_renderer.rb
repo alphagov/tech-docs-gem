@@ -1,20 +1,12 @@
-require "schmooze"
-
 module GovukTechDocs
-  class GovukNunjuckComponenetRenderer < Schmooze::Base
-    dependencies nunjucks: "nunjucks"
-
+  class GovukNunjuckComponenetRenderer
     def initialize(gem_root)
-      super(gem_root) # Pass it up to Schmooze so it finds node_modules
       @gem_root = gem_root
     end
 
-    method :render_nunjucks_template, <<~JS
-      (templateString, templateData, searchPaths) => {
-          const env = nunjucks.configure(searchPaths, { autoescape: true });
-          return env.renderString(templateString, templateData);
-      }
-    JS
+    def render_nunjucks_template(template_string, template_data, search_paths)
+      NunjucksProcess.for(@gem_root).render(template_string, template_data, search_paths)
+    end
 
     def get_component_template_name(component_name)
       component_name.to_s.delete_prefix("govuk")
@@ -28,7 +20,7 @@ module GovukTechDocs
 
       search_paths = [File.join(@gem_root, "node_modules/govuk-frontend/dist")]
       component_template_name = get_component_template_name(component_name)
-      # 2. Call the JS method defined above
+      # 2. Render it with Nunjucks
       nunjucks_template_string = <<~NJK
               {% from "govuk/components/#{component_template_name}/macro.njk" import #{component_name} %}
               {{ #{component_name}(template_data) }}
