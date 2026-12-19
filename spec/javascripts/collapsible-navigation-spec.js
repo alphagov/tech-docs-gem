@@ -1,8 +1,8 @@
 describe('Collapsible navigation', function () {
   'use strict'
 
-  var module
-  var $navigation
+  let module
+  let $navigation
 
   beforeEach(function () {
     module = new GOVUK.Modules.CollapsibleNavigation()

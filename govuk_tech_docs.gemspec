@@ -1,60 +1,7 @@
-require "English"
-
 lib = File.expand_path("lib", __dir__)
 $LOAD_PATH.unshift(lib) unless $LOAD_PATH.include?(lib)
 
 require "govuk_tech_docs/version"
-
-npm_available = system(
-  "npm",
-  "--version",
-  out: File::NULL,
-  err: File::NULL
-)
-
-npm_runtime_files = []
-
-if npm_available
-  include_dev_dependencies =
-    ENV["INCLUDE_NPM_DEV_DEPENDENCIES"] == "true"
-
-  npm_install_args = %w[npm ci]
-  npm_install_args << "--omit=dev" unless include_dev_dependencies
-
-  system(*npm_install_args) ||
-    abort("#{npm_install_args.join(' ')} failed")
-
-  required_npm_files = %w[
-    node_modules/govuk-frontend/package.json
-    node_modules/govuk-frontend/dist/govuk/_base.scss
-    node_modules/govuk-frontend/dist/govuk/components/button/macro.njk
-    node_modules/nunjucks/package.json
-  ]
-
-  missing_npm_files = required_npm_files.reject do |file|
-    File.file?(file)
-  end
-
-  unless missing_npm_files.empty?
-    abort(
-      "Required npm files were not installed:\n" \
-        "#{missing_npm_files.join("\n")}"
-    )
-  end
-
-  npm_runtime_files = Dir.glob(
-    "node_modules/**/*",
-    File::FNM_DOTMATCH
-  ).select do |path|
-    File.file?(path) || File.symlink?(path)
-  end
-else
-  warn(
-    "npm is not available, so npm runtime packages will not be included. " \
-      "This is expected when evaluating the gemspec, but npm must be " \
-      "available when building the distributable gem."
-  )
-end
 
 Gem::Specification.new do |spec|
   spec.name          = "govuk_tech_docs"
@@ -77,7 +24,13 @@ Gem::Specification.new do |spec|
     file.match?(%r{\A(?:test|spec|features|\.github|documentation)/})
   end
 
-  spec.files = (files_in_git + npm_runtime_files).uniq.sort
+  # The released gem includes the npm packages it needs at runtime. They are not
+  # installed here, because a gemspec is evaluated far more often than the gem is
+  # built: `rake build` installs them first.
+  npm_files = Dir.glob("node_modules/**/*", File::FNM_DOTMATCH)
+                 .select { |path| File.file?(path) || File.symlink?(path) }
+
+  spec.files = (files_in_git + npm_files).uniq.sort
 
   spec.bindir = "exe"
   spec.executables = spec.files

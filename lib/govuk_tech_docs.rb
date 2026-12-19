@@ -1,4 +1,5 @@
 require "govuk_tech_docs/version"
+require "govuk_tech_docs/front_end_dependencies"
 
 require "middleman"
 require "middleman-autoprefixer"
@@ -47,6 +48,8 @@ module GovukTechDocs
   # @option options [Hash] livereload Options to pass to the `livereload`
   #   extension. Hash with symbols as keys.
   def self.configure(context, options = {})
+    FrontEndDependencies.check!
+
     context.activate :sprockets
 
     context.sprockets.append_path File.join(__dir__, "../node_modules/govuk-frontend/dist")

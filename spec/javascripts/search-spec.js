@@ -1,12 +1,12 @@
 describe('Search', function () {
   'use strict'
 
-  var module
-  var content
-  var query
-  var processedContent
-  var searchResults
-  var $element
+  let module
+  let content
+  let query
+  let processedContent
+  let searchResults
+  let $element
 
   beforeEach(function () {
     module = new GOVUK.Modules.Search()
@@ -60,7 +60,7 @@ describe('Search', function () {
 
   describe('the search method', function () {
     it('returns an array of search results', function () {
-      var expectedResults = [
+      const expectedResults = [
         {
           title: 'This is an expired page',
           content: 'This is an expired page\nSee the banner on this page.\n',
@@ -96,13 +96,13 @@ describe('Search', function () {
 
   describe('the processContent method', function () {
     it('returns concatenated sentences that contain the search query', function () {
-      var expectedResults = ' … This is <mark data-markjs="true">test</mark> sentence one … This is <mark data-markjs="true">test</mark> sentence two … This is <mark data-markjs="true">test</mark> sentence three … This is <mark data-markjs="true">test</mark> sentence four … This is <mark data-markjs="true">test</mark> sentence five … '
+      const expectedResults = ' … This is <mark data-markjs="true">test</mark> sentence one … This is <mark data-markjs="true">test</mark> sentence two … This is <mark data-markjs="true">test</mark> sentence three … This is <mark data-markjs="true">test</mark> sentence four … This is <mark data-markjs="true">test</mark> sentence five … '
       expect(processedContent).toEqual(expectedResults)
     })
 
     it('sanitises HTML in the search results', function () {
       processedContent = module.processContent('It will render multiple `<input>` `<script>alert("uhoh")</script>` and its accompanying suggestions and `aria-live` region.', 'multi region')
-      var expectedResults = ' … It will render <mark data-markjs="true">multi</mark>ple `&lt;input&gt;` `&lt;script&gt;alert("uhoh")&lt;/script&gt;` and its accompanying suggestions and `aria-live` <mark data-markjs="true">region</mark> … '
+      const expectedResults = ' … It will render <mark data-markjs="true">multi</mark>ple `&lt;input&gt;` `&lt;script&gt;alert("uhoh")&lt;/script&gt;` and its accompanying suggestions and `aria-live` <mark data-markjs="true">region</mark> … '
       expect(processedContent).toEqual(expectedResults)
     })
   })
