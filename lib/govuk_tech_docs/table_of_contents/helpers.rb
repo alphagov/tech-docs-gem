@@ -6,6 +6,7 @@ require "govuk_tech_docs/table_of_contents/heading_tree"
 require "govuk_tech_docs/table_of_contents/heading"
 require "govuk_tech_docs/table_of_contents/page_outline"
 require "govuk_tech_docs/table_of_contents/navigation_source"
+require "govuk_tech_docs/table_of_contents/sidebar_renderer"
 
 module GovukTechDocs
   module TableOfContents
@@ -30,9 +31,9 @@ module GovukTechDocs
 
       def multi_page_table_of_contents(resources, current_page, config, current_page_html = nil, include_child_resources: true)
         navigation = current_navigation
-        top_level_resources = navigation.top_level(resources, config&.[](:http_prefix))
 
-        render_sorted_page_tree(top_level_resources, current_page, config, current_page_html, navigation:, include_child_resources:)
+        sidebar_renderer(navigation, current_page, config, current_page_html)
+          .html(navigation.top_level(resources, config&.[](:http_prefix)), include_child_resources:)
       end
 
       def list_items_from_headings(html, url: "", max_level: nil)
@@ -57,14 +58,8 @@ module GovukTechDocs
       end
 
       def render_page_tree(resources, current_page, config, current_page_html, include_child_resources: true)
-        render_sorted_page_tree(
-          sort_resources_stably(resources),
-          current_page,
-          config,
-          current_page_html,
-          navigation: current_navigation,
-          include_child_resources:,
-        )
+        sidebar_renderer(current_navigation, current_page, config, current_page_html)
+          .html(sort_resources_stably(resources), include_child_resources:)
       end
 
     private
@@ -73,40 +68,15 @@ module GovukTechDocs
         NavigationSource::DEFAULT.navigation_for(respond_to?(:app) ? app : nil)
       end
 
-      def render_sorted_page_tree(resources, current_page, config, current_page_html, navigation:, include_child_resources: true)
-        # We avoid printing the children of the root index.html as it is the
-        # parent of every other top level file.
-        home_url = Navigation.home_url(config[:http_prefix])
-
-        output = "<ul>\n"
-        resources.each do |resource|
-          # The active page uses the HTML it has already generated, rather than
-          # being rendered again.
-          entry =
-            if current_page.url == resource.url && current_page_html
-              navigation.entry_from(resource, current_page_html)
-            else
-              navigation.entry(resource)
-            end
-
-          # Hidden and redirect pages have no entry
-          next unless entry
-
-          link_value = get_path_to_resource(config, resource, current_page)
-
-          # If this page has children, just print the title and recursively
-          # render the children. If not, print the heading structure.
-          if entry.children? && resource.url != home_url && include_child_resources
-            output += %(<li><a href="#{link_value}"><span>#{entry.title}</span></a>\n)
-            output += render_sorted_page_tree(entry.children, current_page, config, current_page_html, navigation:)
-            output += "</li>\n"
-          else
-            output += entry.outline_html(link_url: link_value, max_depth: config[:tech_docs][:max_toc_heading_level])
-          end
-        end
-        output += "</ul>\n"
-
-        output
+      def sidebar_renderer(navigation, current_page, config, current_page_html)
+        SidebarRenderer.new(
+          navigation,
+          current_page:,
+          current_page_html:,
+          home_url: Navigation.home_url(config[:http_prefix]),
+          max_depth: config[:tech_docs][:max_toc_heading_level],
+          link_for: ->(resource) { get_path_to_resource(config, resource, current_page) },
+        )
       end
     end
   end
