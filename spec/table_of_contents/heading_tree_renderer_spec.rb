@@ -55,6 +55,14 @@ describe GovukTechDocs::TableOfContents::HeadingTreeRenderer do
       end
     end
 
+    context "with a link URL" do
+      it "links the H1s to the page and deeper headings to their anchors on it" do
+        html = described_class.new(tree, link_url: "/fruit/").html
+
+        expect(html.scan(/href="([^"]*)"/).flatten).to eq(["/fruit/", "/fruit/#apple-recipes", "/fruit/"])
+      end
+    end
+
     context "with a max_level of 1" do
       it "returns a nested list of links to top-level headings only" do
         html = described_class.new(tree, max_level: 1).html

@@ -1,10 +1,12 @@
 ## Unreleased changes
 
+- The internal `GovukTechDocs::TableOfContents::HeadingsBuilder` class has been replaced by `PageOutline`. The table of contents helpers are unchanged.
 - Fix the stylesheets failing to compile with Dart Sass 2.x, which no longer supports `/` as a division operator. [issue #617](https://github.com/alphagov/tech-docs-gem/issues/617)
 - Fix `middleman build` sometimes hanging while shutting down the Node processes that render GOV.UK components. One Node process is now shared by each build process, and the `schmooze` dependency has been removed. [issue #621](https://github.com/alphagov/tech-docs-gem/issues/621)
 - Ensure sidebar heading links work with duplicate headings across pages 
   [issue #618](https://github.com/alphagov/tech-docs-gem/issues/618)
 - **Breaking change if you use this gem through `git:` or `path:` in your Gemfile:** the gemspec no longer runs `npm ci`, which it did every time Bundler loaded it. After `bundle install`, run `cd "$(bundle show govuk_tech_docs)" && npm ci --omit=dev`, both locally and in CI. Nothing changes if you install the gem from rubygems.org.
+- Speed up `middleman build` for sites using the multipage navigation (`multipage_nav`). Building the navigation for each page meant rendering and parsing every other page, so build time grew with the square of the number of pages: a site of about 670 pages took around 16 minutes on a CI runner. The parts of the navigation that are the same for every page are now worked out once per build, which takes the same site to around 30 seconds with identical output. `middleman server` is unchanged, and still works out the navigation afresh for each request.
 
 ## 6.6.1
 

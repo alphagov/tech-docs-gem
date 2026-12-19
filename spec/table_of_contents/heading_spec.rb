@@ -13,17 +13,17 @@ describe GovukTechDocs::TableOfContents::Heading do
     describe "when page is specified" do
       describe "and heading is h1" do
         it "returns an href with page and without fragment" do
-          heading = described_class.new(element_name: "h1", text: "", page_url: "index.html", attributes: { "id" => "apple-recipes" })
+          heading = described_class.new(element_name: "h1", text: "", attributes: { "id" => "apple-recipes" })
 
-          expect(heading.href).to eq("index.html")
+          expect(heading.href("index.html")).to eq("index.html")
         end
       end
 
       describe "and heading is not h1" do
         it "returns an href with page and fragment" do
-          heading = described_class.new(element_name: "h2", text: "", page_url: "index.html", attributes: { "id" => "apple-recipes" })
+          heading = described_class.new(element_name: "h2", text: "", attributes: { "id" => "apple-recipes" })
 
-          expect(heading.href).to eq("index.html#apple-recipes")
+          expect(heading.href("index.html")).to eq("index.html#apple-recipes")
         end
       end
     end

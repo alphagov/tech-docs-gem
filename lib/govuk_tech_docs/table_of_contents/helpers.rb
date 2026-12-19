@@ -4,7 +4,9 @@ require "govuk_tech_docs/table_of_contents/heading_tree_builder"
 require "govuk_tech_docs/table_of_contents/heading_tree_renderer"
 require "govuk_tech_docs/table_of_contents/heading_tree"
 require "govuk_tech_docs/table_of_contents/heading"
-require "govuk_tech_docs/table_of_contents/headings_builder"
+require "govuk_tech_docs/table_of_contents/page_outline"
+require "govuk_tech_docs/table_of_contents/navigation_source"
+require "govuk_tech_docs/table_of_contents/sidebar_renderer"
 
 module GovukTechDocs
   module TableOfContents
@@ -19,43 +21,23 @@ module GovukTechDocs
         output
       end
 
-      # Items with a weight appear first, in weight order
-      #   if items have equal weight, they stay in the order they appeared (stable sort)
-      # Items without a weight appear after, sorted stably in the order that they are
-      # present in the resource list
       def sort_resources_stably(resources)
-        resources
-          .each.with_index
-          .sort_by { |r, index| [r.data.weight ? 0 : 1, r.data.weight || 0, index] }
-          .map(&:first)
-          .to_a
+        Navigation.sort(resources)
       end
 
       def select_top_level_html_files(resources, config = nil)
-        http_prefix = config&.[](:http_prefix).to_s
-        home_url = http_prefix.end_with?("/") ? http_prefix : "#{http_prefix}/"
-
-        resources
-          .select { |r| r.path.end_with?(".html") && (r.parent.nil? || r.parent.url == home_url) }
+        Navigation.top_level_html_files(resources, config&.[](:http_prefix))
       end
 
       def multi_page_table_of_contents(resources, current_page, config, current_page_html = nil, include_child_resources: true)
-        resources = sort_resources_stably(
-          select_top_level_html_files(resources, config),
-        )
+        navigation = current_navigation
 
-        render_page_tree(resources, current_page, config, current_page_html, include_child_resources:)
+        sidebar_renderer(navigation, current_page, config, current_page_html)
+          .html(navigation.top_level(resources, config&.[](:http_prefix)), include_child_resources:)
       end
 
       def list_items_from_headings(html, url: "", max_level: nil)
-        headings = HeadingsBuilder.new(html, url).headings
-
-        if headings.none? { |heading| heading.size == 1 }
-          raise "No H1 tag found. You have to at least add one H1 heading to the page: #{url}"
-        end
-
-        tree = HeadingTreeBuilder.new(headings).tree
-        HeadingTreeRenderer.new(tree, max_level:).html
+        PageOutline.from_html(html).html(link_url: url, max_depth: max_level)
       end
 
       def page_navigation_links(table_of_contents, current_page_href)
@@ -76,51 +58,25 @@ module GovukTechDocs
       end
 
       def render_page_tree(resources, current_page, config, current_page_html, include_child_resources: true)
-        resources = sort_resources_stably(resources)
+        sidebar_renderer(current_navigation, current_page, config, current_page_html)
+          .html(sort_resources_stably(resources), include_child_resources:)
+      end
 
-        output = "<ul>\n"
-        resources.each do |resource|
-          # Skip from page tree if hide_in_navigation:true frontmatter
-          next if resource.data.hide_in_navigation
+    private
 
-          # Reuse the generated content for the active page
-          # If we generate it twice it increments the heading ids
-          content = current_page.url == resource.url && current_page_html ? current_page_html : UniqueIdentifierGenerator.instance.isolated { resource.render(layout: false) }
-          # Avoid redirect pages
-          next if content.include? "http-equiv=refresh"
+      def current_navigation
+        NavigationSource::DEFAULT.navigation_for(respond_to?(:app) ? app : nil)
+      end
 
-          # If this page has children, just print the title and recursively
-          # render the children. If not, print the heading structure.
-
-          # We avoid printing the children of the root index.html as it is the
-          # parent of every other top level file.  We need to take any custom
-          # prefix in to consideration when checking for the root index.html.
-          # The prefix may be set with or without a trailing slash: make sure
-          # it has one for this comparison check.
-          home_url =
-            if config[:http_prefix].end_with?("/")
-              config[:http_prefix]
-            else
-              "#{config[:http_prefix]}/"
-            end
-
-          link_value = get_path_to_resource(config, resource, current_page)
-          if resource.children.any? && resource.url != home_url && include_child_resources
-            output += %(<li><a href="#{link_value}"><span>#{resource.data.title}</span></a>\n)
-            output += render_page_tree(resource.children, current_page, config, current_page_html)
-            output += "</li>\n"
-          else
-            output +=
-              list_items_from_headings(
-                content,
-                url: link_value,
-                max_level: config[:tech_docs][:max_toc_heading_level],
-              )
-          end
-        end
-        output += "</ul>\n"
-
-        output
+      def sidebar_renderer(navigation, current_page, config, current_page_html)
+        SidebarRenderer.new(
+          navigation,
+          current_page:,
+          current_page_html:,
+          home_url: Navigation.home_url(config[:http_prefix]),
+          max_depth: config[:tech_docs][:max_toc_heading_level],
+          link_for: ->(resource) { get_path_to_resource(config, resource, current_page) },
+        )
       end
     end
   end
