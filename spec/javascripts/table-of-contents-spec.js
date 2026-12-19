@@ -2,14 +2,14 @@ describe('Table of contents', function () {
   'use strict'
 
   // global variables
-  var $html
-  var $tocBase
-  var $toc
-  var $mainContentPane
-  var $closeButton
-  var $openButton
-  var $tocStickyHeader
-  var module
+  let $html
+  let $tocBase
+  let $toc
+  let $mainContentPane
+  let $closeButton
+  let $openButton
+  let $tocStickyHeader
+  let module
 
   beforeAll(function () {
     $html = $('html')
@@ -57,7 +57,7 @@ describe('Table of contents', function () {
   })
 
   beforeEach(function () {
-    var $tocClone = $tocBase.clone()
+    const $tocClone = $tocBase.clone()
 
     $html.find('body')
       .append(
@@ -177,7 +177,7 @@ describe('Table of contents', function () {
     })
 
     it('the click event should be cancelled', function () {
-      var clickEvt = new $.Event('click')
+      const clickEvt = new $.Event('click')
 
       $openButton.trigger(clickEvt)
 
@@ -186,9 +186,8 @@ describe('Table of contents', function () {
 
     it('the table of contents should show and be focused and the main content hidden', function () {
       // detecting focus has proved unreliable so track calls to $toc.focus instead
-      var _focus = $.fn.focus
-      var tocFocusSpy = jasmine.createSpy('tocFocusSpy')
-      var clickEvt
+      const _focus = $.fn.focus
+      const tocFocusSpy = jasmine.createSpy('tocFocusSpy')
 
       $.fn.extend({
         focus: function () {
@@ -200,7 +199,7 @@ describe('Table of contents', function () {
         }
       })
 
-      clickEvt = new $.Event('click')
+      const clickEvt = new $.Event('click')
       $openButton.trigger(clickEvt)
 
       expect($toc.attr('aria-hidden')).toEqual('false')
@@ -214,8 +213,8 @@ describe('Table of contents', function () {
   })
 
   describe('if the close button is clicked', function () {
-    var openClickEvt
-    var closeClickEvt
+    let openClickEvt
+    let closeClickEvt
 
     beforeEach(function () {
       $html.addClass('mobile-size')
@@ -272,12 +271,12 @@ describe('Table of contents', function () {
   })
 
   describe("Fix for iOS 'rubber banding'", function () {
-    var _scrollTop
-    var _prop
-    var scrollTop
-    var scrollHeight
-    var offsetHeight
-    var scrollTopSpy
+    let _scrollTop
+    let _prop
+    let scrollTop
+    let scrollHeight
+    let offsetHeight
+    let scrollTopSpy
 
     beforeEach(function () {
       // stub out jQuery methods
@@ -339,11 +338,11 @@ describe('Table of contents', function () {
   })
 
   describe('Prevent table of contents open button overlapping focused elements', function () {
-    var _getBoundingClientRect
-    var _addEventListener
-    var _scrollTop
-    var $link
-    var $tocStickyHeader
+    let _getBoundingClientRect
+    let _addEventListener
+    let _scrollTop
+    let $link
+    let $tocStickyHeader
 
     beforeEach(function () {
       _getBoundingClientRect = Element.prototype.getBoundingClientRect
@@ -364,10 +363,10 @@ describe('Table of contents', function () {
     })
 
     it('if an element is focused while being overlaped by the table of contents sticky header, the screen should scroll to reveal it', function () {
-      var tocStickyHeaderBottomPos = 50
-      var linkTopPos = 30
-      var windowScrollPos = 300
-      var scrollTopSpy = jasmine.createSpy('scrollTop')
+      const tocStickyHeaderBottomPos = 50
+      const linkTopPos = 30
+      const windowScrollPos = 300
+      const scrollTopSpy = jasmine.createSpy('scrollTop')
 
       $html.addClass('mobile-size') // the open button only appears on mobile-size screens
 
@@ -406,8 +405,8 @@ describe('Table of contents', function () {
     })
 
     it('if the table of contents sticky header isn\'t shown, no focus tracking should happen', function () {
-      var scrollTopSpy = jasmine.createSpy('scrollTop')
-      var getBoundingClientRectSpy = jasmine.createSpy('getBoundingClientRectSpy')
+      const scrollTopSpy = jasmine.createSpy('scrollTop')
+      const getBoundingClientRectSpy = jasmine.createSpy('getBoundingClientRectSpy')
 
       module = new GOVUK.Modules.TableOfContents()
       module.start($toc)
@@ -436,8 +435,8 @@ describe('Table of contents', function () {
     })
 
     it('if the table of contents sticky header shows but then is hidden when the screen resizes, no focus tracking should happen', function () {
-      var scrollTopSpy = jasmine.createSpy('scrollTop')
-      var getBoundingClientRectSpy = jasmine.createSpy('getBoundingClientRectSpy')
+      const scrollTopSpy = jasmine.createSpy('scrollTop')
+      const getBoundingClientRectSpy = jasmine.createSpy('getBoundingClientRectSpy')
 
       $html.addClass('mobile-size') // the open button only appears on mobile-size screens
 
@@ -476,11 +475,11 @@ describe('Table of contents', function () {
 describe('In page navigation', function () {
   'use strict'
 
-  var $element
-  var $tocList
-  var module
-  var _requestAnimationFrame
-  var _Modernizr
+  let $element
+  let $tocList
+  let module
+  let _requestAnimationFrame
+  let _Modernizr
 
   beforeEach(function () {
     _requestAnimationFrame = window.requestAnimationFrame
@@ -504,7 +503,7 @@ describe('In page navigation', function () {
   })
 
   it('defers initial TOC highlighting using requestAnimationFrame', function () {
-    var rafSpy = jasmine.createSpy('requestAnimationFrame')
+    const rafSpy = jasmine.createSpy('requestAnimationFrame')
     window.requestAnimationFrame = rafSpy
 
     module = new GOVUK.Modules.InPageNavigation()
@@ -514,7 +513,7 @@ describe('In page navigation', function () {
   })
 
   it('keeps the active TOC link in view by scrolling only the TOC pane', function () {
-    var $tocPane = $('<div class="app-pane__toc"></div>').css({
+    const $tocPane = $('<div class="app-pane__toc"></div>').css({
       overflowY: 'auto',
       height: '40px'
     })
@@ -522,12 +521,12 @@ describe('In page navigation', function () {
     $('body').append($tocPane)
     $tocList.css({ paddingTop: '200px', paddingBottom: '200px' })
 
-    var scrollIntoViewSpy = jasmine.createSpy('scrollIntoView')
+    const scrollIntoViewSpy = jasmine.createSpy('scrollIntoView')
     $tocList.find('a').get(0).scrollIntoView = scrollIntoViewSpy
 
     window.requestAnimationFrame = function (callback) { callback() }
     window.scrollTo(0, 250)
-    var scrollYBefore = window.scrollY || window.pageYOffset
+    const scrollYBefore = window.scrollY || window.pageYOffset
 
     module = new GOVUK.Modules.InPageNavigation()
     module.start($element)

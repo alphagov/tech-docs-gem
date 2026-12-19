@@ -1,9 +1,9 @@
 describe('Anchored headings', function () {
   'use strict'
 
-  var module
-  var $element
-  var $heading
+  let module
+  let $element
+  let $heading
 
   beforeEach(function () {
     module = new GOVUK.Modules.AnchoredHeadings()
