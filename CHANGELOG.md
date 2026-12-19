@@ -4,6 +4,7 @@
 - Fix `middleman build` sometimes hanging while shutting down the Node processes that render GOV.UK components. One Node process is now shared by each build process, and the `schmooze` dependency has been removed. [issue #621](https://github.com/alphagov/tech-docs-gem/issues/621)
 - Ensure sidebar heading links work with duplicate headings across pages 
   [issue #618](https://github.com/alphagov/tech-docs-gem/issues/618)
+- **Breaking change if you use this gem through `git:` or `path:` in your Gemfile:** the gemspec no longer runs `npm ci`, which it did every time Bundler loaded it. After `bundle install`, run `cd "$(bundle show govuk_tech_docs)" && npm ci --omit=dev`, both locally and in CI. Nothing changes if you install the gem from rubygems.org.
 
 ## 6.6.1
 

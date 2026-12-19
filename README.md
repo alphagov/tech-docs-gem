@@ -60,6 +60,18 @@ is recommended that you use these as they are user researched and accessibility 
 We use `npm` to download the govuk-frontend package. To update to a new version, change the version in
 the [package.json file](package.json) and run `npm update`.
 
+### Installing the npm packages
+
+In a checkout of this repository the npm packages are not installed by Bundler. The `spec`, `lint` and `jasmine` Rake tasks install them for you, and `rake build` installs the production packages before building the gem. Run `npm ci` yourself before using the checkout any other way, for example `bundle exec rspec` or previewing the documentation of a site that uses it.
+
+If your Gemfile uses this gem through `git:` or `path:`, run this after `bundle install`, both locally and in CI:
+
+```shell
+cd "$(bundle show govuk_tech_docs)" && npm ci --omit=dev
+```
+
+Always build the released gem with `rake build`. `gem build` on its own packages whatever is in `node_modules` at the time.
+
 ## Table of contents helper functions
 
 With `Middleman` you can apply layouts to group pages and customise sites. This gem has the following additional helper
