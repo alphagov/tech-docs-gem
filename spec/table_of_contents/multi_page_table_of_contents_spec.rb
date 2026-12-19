@@ -91,6 +91,16 @@ describe GovukTechDocs::TableOfContents::Helpers do
       expect(support.render_count).to eq(1)
     end
 
+    it "keeps the cached pages through garbage collection" do
+      app = double("app", build?: true)
+
+      navigation(app, about)
+      GC.start
+      navigation(app, guide)
+
+      expect(support.render_count).to eq(1)
+    end
+
     it "renders pages again for each page when not building, in case they have changed" do
       pages.each { |page| navigation(serving, page) }
 

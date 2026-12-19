@@ -24,7 +24,9 @@ module GovukTechDocs
         end
       end
 
-      @caches = ObjectSpace::WeakMap.new
+      # Only the keys are weak. A cache is referenced by nothing else, so a map
+      # with weak values would lose it at the next garbage collection.
+      @caches = ObjectSpace::WeakKeyMap.new
       @caches_mutex = Mutex.new
 
       class << self
