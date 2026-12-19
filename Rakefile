@@ -32,10 +32,29 @@ namespace :jasmine do
   end
 end
 
-desc "Lint Ruby and JavaScript"
-task lint: "npm:install" do
-  sh "rubocop -a spec/test-site documentation lib spec Rakefile"
-  sh "npm run lint --silent"
+namespace :lint do
+  desc "Lint Ruby"
+  task :ruby do
+    sh "rubocop spec/test-site documentation lib spec Rakefile"
+  end
+
+  desc "Lint Ruby with auto-fix"
+  task "ruby:autofix" do
+    sh "rubocop -a spec/test-site documentation lib spec Rakefile"
+  end
+
+  desc "Lint JavaScript"
+  task npm: "npm:install" do
+    sh "npm run lint --silent"
+  end
+
+  desc "Lint JavaScript with auto-fix"
+  task "npm:autofix" => "npm:install" do
+    sh "npm run lint:fix --silent"
+  end
 end
+
+desc "Lint Ruby and JavaScript"
+task lint: ["lint:ruby", "lint:npm"]
 
 task default: ["lint", "spec", "jasmine:ci"]

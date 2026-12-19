@@ -9,7 +9,6 @@ if ENV["HTTP_PREFIX"].present?
   set :http_prefix, ENV["HTTP_PREFIX"]
 end
 
-
 configure :development do
   gem_root = File.expand_path("..", __dir__)
   files.watch :reload, path: File.join(gem_root, "lib")
