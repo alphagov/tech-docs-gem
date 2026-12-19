@@ -26,6 +26,7 @@ require "govuk_tech_docs/warning_text_extension"
 require "govuk_tech_docs/api_reference/api_reference_extension"
 require "govuk_tech_docs/custom_method_missing_handler"
 require "govuk_tech_docs/govuk_nunjuck_componenet_renderer"
+require "govuk_tech_docs/nunjucks_process"
 
 module SassWarningSupressor
   def warn(message)

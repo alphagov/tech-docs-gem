@@ -25,7 +25,7 @@ RSpec.describe GovukTechDocs::GovukNunjuckComponenetRenderer do
     let(:data) { { text: "Save" } }
 
     it "builds the correct Nunjucks macro string and calls the JS method" do
-      # We mock the Schmooze 'method' call to avoid needing real Node/Nunjucks
+      # Stubbed to avoid needing real Node/Nunjucks
       expect(subject).to receive(:render_nunjucks_template).with(
         include("import govukButton"), # Verifies the Macro import line
         { "template_data" => data }, # Verifies the data wrap
@@ -38,7 +38,7 @@ RSpec.describe GovukTechDocs::GovukNunjuckComponenetRenderer do
 
     context "when the JS rendering throws an error" do
       it "raises a runtime error" do
-        # Force the Schmooze-defined method to explode
+        # Force the rendering to explode
         error_message = "Computer says NO!!!!!"
         allow(subject).to receive(:render_nunjucks_template).and_raise(StandardError, error_message)
         expect { subject.render_govuk_component(component_name, data) }.to raise_error(RuntimeError)
