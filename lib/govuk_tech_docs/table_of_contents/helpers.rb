@@ -5,6 +5,7 @@ require "govuk_tech_docs/table_of_contents/heading_tree_renderer"
 require "govuk_tech_docs/table_of_contents/heading_tree"
 require "govuk_tech_docs/table_of_contents/heading"
 require "govuk_tech_docs/table_of_contents/page_outline"
+require "govuk_tech_docs/table_of_contents/page_content_renderer"
 require "govuk_tech_docs/table_of_contents/navigation_cache"
 
 module GovukTechDocs
@@ -152,10 +153,7 @@ module GovukTechDocs
       def build_navigation_entry(resource, html = nil)
         return NavigationCache::Entry.new(true, false, [], nil, {}) if resource.data.hide_in_navigation
 
-        # Pages are rendered with their own identifiers, rather than ones that
-        # have been made unique against the page the navigation is being built
-        # for, so that the links in the navigation point at real anchors.
-        html ||= UniqueIdentifierGenerator.instance.isolated { resource.render(layout: false) }
+        html ||= PageContentRenderer.new.call(resource)
 
         # Avoid redirect pages
         return NavigationCache::Entry.new(false, true, [], nil, {}) if html.include?("http-equiv=refresh")
