@@ -5,6 +5,7 @@
 - Ensure sidebar heading links work with duplicate headings across pages 
   [issue #618](https://github.com/alphagov/tech-docs-gem/issues/618)
 - **Breaking change if you use this gem through `git:` or `path:` in your Gemfile:** the gemspec no longer runs `npm ci`, which it did every time Bundler loaded it. After `bundle install`, run `cd "$(bundle show govuk_tech_docs)" && npm ci --omit=dev`, both locally and in CI. Nothing changes if you install the gem from rubygems.org.
+- Speed up `middleman build` for sites using the multipage navigation (`multipage_nav`). Building the navigation for each page meant rendering and parsing every other page, so build time grew with the square of the number of pages: a site of about 670 pages took around 16 minutes on a CI runner. The parts of the navigation that are the same for every page are now worked out once per build, which takes the same site to around 30 seconds with identical output. `middleman server` is unchanged, and still works out the navigation afresh for each request.
 
 ## 6.6.1
 

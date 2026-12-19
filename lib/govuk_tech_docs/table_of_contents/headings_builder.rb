@@ -1,38 +1,42 @@
 module GovukTechDocs
   module TableOfContents
     class HeadingsBuilder
+      # The part of a heading that depends only on the page's HTML, and not on
+      # the URL the page is linked from. This is what is worth caching.
+      RawHeading = Struct.new(:element_name, :text, :attributes)
+
+      def self.parse(html)
+        elements = Nokogiri::HTML(html).search("h1, h2, h3, h4, h5, h6")
+
+        raw_headings = elements.map do |element|
+          RawHeading.new(
+            element.node_name,
+            element.content,
+            element.attributes.transform_values(&:value).freeze,
+          ).freeze
+        end
+
+        raw_headings.freeze
+      end
+
+      def self.headings_from(raw_headings, url)
+        raw_headings.map do |raw|
+          Heading.new(
+            element_name: raw.element_name,
+            text: raw.text,
+            attributes: raw.attributes,
+            page_url: url,
+          )
+        end
+      end
+
       def initialize(html, url)
         @html = html
         @url = url
       end
 
       def headings
-        heading_elements.map do |element|
-          Heading.new(
-            element_name: element.node_name,
-            text: element.content,
-            attributes: convert_nokogiri_attr_objects_to_hashes(element.attributes),
-            page_url: @url,
-          )
-        end
-      end
-
-    private
-
-      def page
-        @page ||= Nokogiri::HTML(@html)
-      end
-
-      def heading_elements
-        page.search("h1, h2, h3, h4, h5, h6")
-      end
-
-      def convert_nokogiri_attr_objects_to_hashes(attributes)
-        attributes.tap do |hash|
-          hash.each do |k, v|
-            hash[k] = v.value
-          end
-        end
+        self.class.headings_from(self.class.parse(@html), @url)
       end
     end
   end

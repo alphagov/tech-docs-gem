@@ -19,4 +19,17 @@ describe GovukTechDocs::TableOfContents::HeadingsBuilder do
       GovukTechDocs::TableOfContents::Heading.new(element_name: "h1", text: "Pears", attributes: { "id" => "pears" }),
     ])
   end
+
+  describe ".parse and .headings_from" do
+    let(:html) { %(<h1 id="apples">Apples</h1><h2 id="apple-recipes">Apple recipes</h2>) }
+
+    it "separates reading a page from linking to it, so the reading can be reused" do
+      raw_headings = described_class.parse(html)
+
+      expect(raw_headings).to be_frozen
+      expect(described_class.headings_from(raw_headings, "/a/")).to eq(described_class.new(html, "/a/").headings)
+      expect(described_class.headings_from(raw_headings, "/a/").map(&:href)).to eq(["/a/", "/a/#apple-recipes"])
+      expect(described_class.headings_from(raw_headings, "/b/").map(&:href)).to eq(["/b/", "/b/#apple-recipes"])
+    end
+  end
 end
