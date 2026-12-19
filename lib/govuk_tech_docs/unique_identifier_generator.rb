@@ -6,10 +6,12 @@ module GovukTechDocs
 
     Anchor = Struct.new(:id, :level)
 
-    attr_reader :anchors
+    # Middleman builds pages on several threads at once, so the anchors used so
+    # far on a page can't be shared between them.
+    ANCHORS_KEY = :govuk_tech_docs_anchors
 
-    def initialize
-      reset
+    def anchors
+      Thread.current[ANCHORS_KEY] ||= []
     end
 
     def create(id, level)
@@ -23,19 +25,29 @@ module GovukTechDocs
         anchor = suffixed_with_number(anchor)
       end
 
-      @anchors << Anchor.new(anchor, level)
+      anchors << Anchor.new(anchor, level)
 
       anchor
     end
 
     def reset
-      @anchors = []
+      Thread.current[ANCHORS_KEY] = []
+    end
+
+    # Runs the block, which may create identifiers for another page, without
+    # affecting (or being affected by) the identifiers used on the current page.
+    def isolated
+      saved = Thread.current[ANCHORS_KEY]
+      reset
+      yield
+    ensure
+      Thread.current[ANCHORS_KEY] = saved
     end
 
   private
 
     def prefixed_by_parent(anchor, level)
-      closest_parent = @anchors.reverse.find { |a| a.level < level }
+      closest_parent = anchors.reverse.find { |a| a.level < level }
       if closest_parent.nil?
         anchor
       else
@@ -56,7 +68,7 @@ module GovukTechDocs
     end
 
     def unique?(value)
-      @anchors.none? { |a| a.id == value }
+      anchors.none? { |a| a.id == value }
     end
 
     # https://github.com/vmg/redcarpet/blob/820dadb98b3720811cc20c5570a5d43c796c85fc/ext/redcarpet/html.c#L274-L305

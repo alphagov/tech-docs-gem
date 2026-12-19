@@ -75,4 +75,34 @@ RSpec.describe GovukTechDocs::UniqueIdentifierGenerator do
       expect(subject.anchors).to be_empty
     end
   end
+
+  describe "#isolated" do
+    it "creates identifiers as though on a new page, then carries on with the current page" do
+      subject.create("Overview", 1)
+
+      isolated_id = subject.isolated { subject.create("Overview", 1) }
+
+      expect(isolated_id).to eq "overview"
+      expect(subject.create("Overview", 1)).to eq "overview-2"
+    end
+
+    it "restores the current page's identifiers if the block raises" do
+      subject.create("Overview", 1)
+
+      expect { subject.isolated { raise "boom" } }.to raise_error("boom")
+
+      expect(subject.create("Overview", 1)).to eq "overview-2"
+    end
+  end
+
+  describe "identifiers on different threads" do
+    it "are independent, as pages are built on several threads at once" do
+      subject.create("Overview", 1)
+
+      other_thread_id = Thread.new { subject.create("Overview", 1) }.value
+
+      expect(other_thread_id).to eq "overview"
+      expect(subject.create("Overview", 1)).to eq "overview-2"
+    end
+  end
 end
