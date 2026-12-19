@@ -5,9 +5,7 @@ require "govuk_tech_docs/table_of_contents/heading_tree_renderer"
 require "govuk_tech_docs/table_of_contents/heading_tree"
 require "govuk_tech_docs/table_of_contents/heading"
 require "govuk_tech_docs/table_of_contents/page_outline"
-require "govuk_tech_docs/table_of_contents/page_content_renderer"
-require "govuk_tech_docs/table_of_contents/navigation_entry"
-require "govuk_tech_docs/table_of_contents/navigation_cache"
+require "govuk_tech_docs/table_of_contents/navigation_source"
 
 module GovukTechDocs
   module TableOfContents
@@ -22,36 +20,19 @@ module GovukTechDocs
         output
       end
 
-      # Items with a weight appear first, in weight order
-      #   if items have equal weight, they stay in the order they appeared (stable sort)
-      # Items without a weight appear after, sorted stably in the order that they are
-      # present in the resource list
       def sort_resources_stably(resources)
-        resources
-          .each.with_index
-          .sort_by { |r, index| [r.data.weight ? 0 : 1, r.data.weight || 0, index] }
-          .map(&:first)
-          .to_a
+        Navigation.sort(resources)
       end
 
       def select_top_level_html_files(resources, config = nil)
-        http_prefix = config&.[](:http_prefix).to_s
-        home_url = http_prefix.end_with?("/") ? http_prefix : "#{http_prefix}/"
-
-        resources
-          .select { |r| r.path.end_with?(".html") && (r.parent.nil? || r.parent.url == home_url) }
+        Navigation.top_level_html_files(resources, config&.[](:http_prefix))
       end
 
       def multi_page_table_of_contents(resources, current_page, config, current_page_html = nil, include_child_resources: true)
-        cache = navigation_cache
+        navigation = current_navigation
+        top_level_resources = navigation.top_level(resources, config&.[](:http_prefix))
 
-        top_level_resources = cache.top_level(resources, config&.[](:http_prefix)) do
-          sort_resources_stably(
-            select_top_level_html_files(resources, config),
-          )
-        end
-
-        render_sorted_page_tree(top_level_resources, current_page, config, current_page_html, cache:, include_child_resources:)
+        render_sorted_page_tree(top_level_resources, current_page, config, current_page_html, navigation:, include_child_resources:)
       end
 
       def list_items_from_headings(html, url: "", max_level: nil)
@@ -81,41 +62,31 @@ module GovukTechDocs
           current_page,
           config,
           current_page_html,
-          cache: navigation_cache,
+          navigation: current_navigation,
           include_child_resources:,
         )
       end
 
-      # The navigation work that is the same for every page of the site is
-      # remembered for the duration of a build. See `NavigationCache`.
-      def navigation_cache
-        return NavigationCache::DISABLED unless respond_to?(:app)
+    private
 
-        NavigationCache.for(app)
+      def current_navigation
+        NavigationSource::DEFAULT.navigation_for(respond_to?(:app) ? app : nil)
       end
 
-      def render_sorted_page_tree(resources, current_page, config, current_page_html, cache:, include_child_resources: true)
+      def render_sorted_page_tree(resources, current_page, config, current_page_html, navigation:, include_child_resources: true)
         # We avoid printing the children of the root index.html as it is the
-        # parent of every other top level file.  We need to take any custom
-        # prefix in to consideration when checking for the root index.html.
-        # The prefix may be set with or without a trailing slash: make sure
-        # it has one for this comparison check.
-        home_url =
-          if config[:http_prefix].end_with?("/")
-            config[:http_prefix]
-          else
-            "#{config[:http_prefix]}/"
-          end
+        # parent of every other top level file.
+        home_url = Navigation.home_url(config[:http_prefix])
 
         output = "<ul>\n"
         resources.each do |resource|
           # The active page uses the HTML it has already generated, rather than
-          # being rendered again, and so isn't cached.
+          # being rendered again.
           entry =
             if current_page.url == resource.url && current_page_html
-              build_navigation_entry(resource, current_page_html)
+              navigation.entry_from(resource, current_page_html)
             else
-              cache.entry(resource) { build_navigation_entry(resource) }
+              navigation.entry(resource)
             end
 
           # Hidden and redirect pages have no entry
@@ -127,7 +98,7 @@ module GovukTechDocs
           # render the children. If not, print the heading structure.
           if entry.children? && resource.url != home_url && include_child_resources
             output += %(<li><a href="#{link_value}"><span>#{entry.title}</span></a>\n)
-            output += render_sorted_page_tree(entry.children, current_page, config, current_page_html, cache:)
+            output += render_sorted_page_tree(entry.children, current_page, config, current_page_html, navigation:)
             output += "</li>\n"
           else
             output += entry.outline_html(link_url: link_value, max_depth: config[:tech_docs][:max_toc_heading_level])
@@ -136,24 +107,6 @@ module GovukTechDocs
         output += "</ul>\n"
 
         output
-      end
-
-      # Everything the navigation needs to know about a resource that doesn't
-      # depend on the page the navigation is being built for. Returns nil for
-      # pages which are left out of the navigation.
-      def build_navigation_entry(resource, html = nil)
-        return if resource.data.hide_in_navigation
-
-        html ||= PageContentRenderer.new.call(resource)
-
-        # Avoid redirect pages
-        return if html.include?("http-equiv=refresh")
-
-        NavigationEntry.new(
-          resource,
-          outline: PageOutline.from_html(html),
-          children: sort_resources_stably(resource.children),
-        )
       end
     end
   end
