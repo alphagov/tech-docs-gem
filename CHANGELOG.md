@@ -1,5 +1,6 @@
 ## Unreleased changes
 
+- The internal `GovukTechDocs::TableOfContents::HeadingsBuilder` class has been replaced by `PageOutline`. The table of contents helpers are unchanged.
 - Fix the stylesheets failing to compile with Dart Sass 2.x, which no longer supports `/` as a division operator. [issue #617](https://github.com/alphagov/tech-docs-gem/issues/617)
 - Fix `middleman build` sometimes hanging while shutting down the Node processes that render GOV.UK components. One Node process is now shared by each build process, and the `schmooze` dependency has been removed. [issue #621](https://github.com/alphagov/tech-docs-gem/issues/621)
 - Ensure sidebar heading links work with duplicate headings across pages 

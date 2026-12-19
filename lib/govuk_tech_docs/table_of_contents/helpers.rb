@@ -4,7 +4,7 @@ require "govuk_tech_docs/table_of_contents/heading_tree_builder"
 require "govuk_tech_docs/table_of_contents/heading_tree_renderer"
 require "govuk_tech_docs/table_of_contents/heading_tree"
 require "govuk_tech_docs/table_of_contents/heading"
-require "govuk_tech_docs/table_of_contents/headings_builder"
+require "govuk_tech_docs/table_of_contents/page_outline"
 require "govuk_tech_docs/table_of_contents/navigation_cache"
 
 module GovukTechDocs
@@ -53,18 +53,7 @@ module GovukTechDocs
       end
 
       def list_items_from_headings(html, url: "", max_level: nil)
-        list_items_from_raw_headings(HeadingsBuilder.parse(html), url:, max_level:)
-      end
-
-      def list_items_from_raw_headings(raw_headings, url: "", max_level: nil)
-        headings = HeadingsBuilder.headings_from(raw_headings, url)
-
-        if headings.none? { |heading| heading.size == 1 }
-          raise "No H1 tag found. You have to at least add one H1 heading to the page: #{url}"
-        end
-
-        tree = HeadingTreeBuilder.new(headings).tree
-        HeadingTreeRenderer.new(tree, max_level:).html
+        PageOutline.from_html(html).html(link_url: url, max_depth: max_level)
       end
 
       def page_navigation_links(table_of_contents, current_page_href)
@@ -143,7 +132,7 @@ module GovukTechDocs
             output += "</li>\n"
           else
             max_level = config[:tech_docs][:max_toc_heading_level]
-            build_snippet = -> { list_items_from_raw_headings(entry.headings, url: link_value, max_level:) }
+            build_snippet = -> { entry.outline.html(link_url: link_value, max_depth: max_level) }
 
             output +=
               if is_current_page
@@ -161,7 +150,7 @@ module GovukTechDocs
       # Everything the navigation needs to know about a resource that doesn't
       # depend on the page the navigation is being built for.
       def build_navigation_entry(resource, html = nil)
-        return NavigationCache::Entry.new(true, false, [], [], {}) if resource.data.hide_in_navigation
+        return NavigationCache::Entry.new(true, false, [], nil, {}) if resource.data.hide_in_navigation
 
         # Pages are rendered with their own identifiers, rather than ones that
         # have been made unique against the page the navigation is being built
@@ -169,13 +158,13 @@ module GovukTechDocs
         html ||= UniqueIdentifierGenerator.instance.isolated { resource.render(layout: false) }
 
         # Avoid redirect pages
-        return NavigationCache::Entry.new(false, true, [], [], {}) if html.include?("http-equiv=refresh")
+        return NavigationCache::Entry.new(false, true, [], nil, {}) if html.include?("http-equiv=refresh")
 
         NavigationCache::Entry.new(
           false,
           false,
           sort_resources_stably(resource.children),
-          HeadingsBuilder.parse(html),
+          PageOutline.from_html(html),
           {},
         )
       end

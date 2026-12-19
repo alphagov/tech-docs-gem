@@ -17,8 +17,8 @@ module GovukTechDocs
       #
       # hidden/redirect: the resource is left out of the navigation.
       # children:        its children, already sorted for display.
-      # headings:        the headings of its page, as `HeadingsBuilder::RawHeading`s.
-      Entry = Struct.new(:hidden, :redirect, :children, :headings, :snippets) do
+      # outline:         the headings of its page, as a `PageOutline`.
+      Entry = Struct.new(:hidden, :redirect, :children, :outline, :snippets) do
         def omitted?
           hidden || redirect
         end
